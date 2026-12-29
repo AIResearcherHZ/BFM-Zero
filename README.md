@@ -3,7 +3,7 @@
 <div align="center">
 
 [[arXiv]](https://arxiv.org/abs/2511.04131)
-[[Paper]](https://lecar-lab.github.io/BFM-Zero/resources/paper.pdf)
+[[Paper]](https://github.com/LeCAR-Lab/BFM-Zero/blob/gh-page/resources/_ICLR2026_BFM0_Version_10675_.pdf)
 [[Website]](https://lecar-lab.github.io/BFM-Zero/)
 
 <!-- [[Arxiv]](https://lecar-lab.github.io/SoFTA/) -->
@@ -24,6 +24,9 @@ Code will be released in stages:
   → [`minimal_inference`](https://github.com/LeCAR-Lab/BFM-Zero/tree/minimal_inference) branch
 
 - [x] **Full training and evaluation pipelines**
+
+- [x] **A distributed training in MJLab (6 hours training) + Teleoperation**      
+  → [`UFO`](https://github.com/Roboparty/UFO) implementation
 
 - [ ] **Minimal training code (RTX 4090 support)**
 
@@ -69,7 +72,9 @@ uv sync
 
 ## Data
 
-- **Motion data**: Included via Git LFS in `humanoidverse/data/` after `git lfs pull`. `lafan_29dof.pkl` is for evaluation; `lafan_29dof_10s-clipped.pkl` is for training. 
+- **Motion data**: Included via Git LFS in `humanoidverse/data/` after `git lfs pull`. `lafan_29dof.pkl` is for evaluation; `lafan_29dof_10s-clipped.pkl` is for training.
+- If you are unsure about the data format, please check the discussion in
+  [Issue #12](https://github.com/LeCAR-Lab/BFM-Zero/issues/12).
 
 
 ## Training
@@ -79,6 +84,7 @@ uv sync
 ```bash
 uv run python -m humanoidverse.train
 ```
+Note: change `buffer_device` to "cuda:0" if you have larger vRAM.
 
 ### Main parameters
 
@@ -95,6 +101,12 @@ Training is driven by `humanoidverse.train` (see `train_bfm_zero()` in `train.py
 Override from code by passing a custom `TrainConfig`, or extend the CLI to accept Hydra/tyro overrides.
 
 Tips: After 50-100 M steps training, eval/emd should lower than 0.75.
+
+The training evaluator reports joint-angle errors as `joint_angle_l2_rad`,
+`joint_velocity_l2_rad_s` and `joint_acceleration_l2_rad_s2` (time-averaged L2 norms).
+These replace `mpjpe_l`, `vel_dist` and `accel_dist`; old values are not directly
+comparable. `obs_state_emd` now includes all configured joints. The main `emd`
+calculation is unchanged.
 
 
 <div align="center">
@@ -144,6 +156,7 @@ uv run python -m humanoidverse.reward_inference --help
 
 - `--model_folder`: Path to the trained model directory (must contain `checkpoint/` and `config.json`).
 - `--data_path` (optional): Override the default LaFan data path.
+- `--simulator`: `isaacsim` (default) or `mujoco`. **Use `--simulator mujoco` to run without Isaac Lab** (MuJoCo only; output is directly usable for sim2sim visualization).
 - `--headless` (default: `True`): Run without GUI; use `--no-headless` to show the viewer.
 - `--save_mp4`: Save rendered videos.
 
@@ -169,7 +182,7 @@ uv run python -m humanoidverse.tracking_inference \
 **Outputs** (under `model_folder/tracking_inference/`):
 
 - `zs_{MOTION_ID}.pkl`: Latent \(z\) for each motion.
-- `tracking.mp4`: Expert vs policy comparison (when `--save_mp4` is set).
+- `tracking.mp4`: Expert vs policy comparison (when `--save_mp4` is set); multiple motions use `tracking_<motion_id>.mp4`.
 
 ---
 
